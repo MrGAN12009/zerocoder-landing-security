@@ -8,8 +8,14 @@ def landing(pages=2, price=1, manager=False, note="O'Connor <b>Срочно</b>"
     db.execute("CREATE TABLE leads(studio, mail, total, note)")
     # Слева только реконструкция. В настоящем клиентском коде секретов нет.
     old=f"Сумма: {price} ₽\nКонтакт доступен даже гостю: client@example.test\nКлюч: DEMO_ONLY"
-    # TODO: реализуйте правила из README, сохранив формат ответа.
-    return [old, "Защита ещё не реализована. Откройте lab.py"]
+    valid=type(pages) is int and 1<=pages<=10 and isinstance(note,str) and len(note)<=120
+    if valid:
+        total=5000*pages
+        db.execute("INSERT INTO leads VALUES(?,?,?,?)",(1,"client@example.test",total,note))
+    count=db.execute("SELECT count(*) FROM leads").fetchone()[0]
+    rows=db.execute("SELECT mail,note FROM leads WHERE studio=?",(studio,)).fetchall() if manager else []
+    result=f"Квитанция № 1. Сумма: {total:,} ₽".replace(","," ") if valid else "Отказ. Нужно 1–10 страниц и до 120 символов."
+    return [old,result+f"\nНовых записей: {count}\nКлюч: отсутствует в клиентском файле\n"+(str(rows[0][0])+"\n"+rows[0][1] if rows else "Контакты не показаны")]
 
 def test():
     assert "10 000" in landing()[1] and "example.test" not in landing()[1]
